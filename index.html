@@ -1,0 +1,107 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Parking System</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+  
+<body>
+  
+<section id="loginPage" class="page welcome">
+  <div class="welcome-card">
+    <div class="logo">🅿️</div>
+    <h1>SMART PARKING</h1>
+    <p>Login to continue</p>
+
+    
+<form onsubmit="loginUser(event)">
+  <label>Email Address</label>
+  <input type="email" id="loginEmail"
+    placeholder="Enter your email" required>
+
+  <label>Password</label>
+  <input type="password" id="loginPassword"
+    placeholder="Enter password" required>
+
+  <button type="submit">Login</button>
+
+  <button type="button" onclick="registerUser(event)">
+    Create Account
+  </button>
+</form>
+
+
+    <p id="loginMessage"></p>
+  </div>
+</section>
+
+
+<section id="welcomePage" class="page welcome">
+  <div class="welcome-card">
+    <div class="logo">🅿️</div>
+    <h1>SMART PARKING</h1>
+    <p>Smart and Easy Parking Management System</p>
+    <button onclick="showDashboard()">Get Started</button>
+  </div>
+</section>
+
+<section id="dashboardPage" class="page hidden">
+  <header>
+    <h2>🅿️ Smart Parking</h2>
+    <p>Parking Dashboard</p>
+  </header>
+
+  <main>
+    <h3>Parking Availability</h3>
+
+    <div class="vehicle-section">
+      <h3>🚗 Car Parking</h3>
+      <div id="carSlots" class="slots"></div>
+    </div>
+
+    <div class="vehicle-section">
+      <h3>🏍️ Bike Parking</h3>
+      <div id="bikeSlots" class="slots"></div>
+    </div>
+
+    <div class="vehicle-section">
+      <h3>Booking & Amount Calculation</h3>
+
+      <label>Vehicle Type</label>
+      <select id="vehicle">
+        <option value="bike">Bike</option>
+        <option value="car">Car</option>
+      </select>
+
+      <label>Entry Date & Time</label>
+      <input type="datetime-local" id="entryTime">
+
+      <label>Exit Date & Time</label>
+      <input type="datetime-local" id="exitTime">
+
+      <button onclick="calculateAmount()">Calculate Amount</button>
+      <h2 id="amount">Total: ₹0</h2>
+    </div>
+
+    <div class="vehicle-section">
+      <h3>Payment</h3>
+      <p id="paymentAmount">Amount: ₹0</p>
+      <button onclick="payNow()">Pay Now</button>
+      <button class="cancel" onclick="cancelPayment()">Cancel Payment</button>
+      <p id="paymentStatus"></p>
+    </div>
+
+    <div class="vehicle-section">
+      <h3>Emergency Exit</h3>
+      <button class="emergency" onclick="emergencyExit()">Emergency Exit</button>
+      <p id="emergencyStatus"></p>
+    </div>
+  </main>
+</section>
+
+<script type="module" src="script.js"></script>
+</body>
+</html>
