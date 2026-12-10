@@ -1,131 +1,460 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Smart Parking System</title>
-<link rel="stylesheet" href="style.css">
-</head>
-<body>
+// SMART PARKING SYSTEM
 
-<!-- LOGIN PAGE -->
-<section id="loginPage" class="page">
-<div class="login-card">
+// ==========================
+// VARIABLES
+// ==========================
 
-<div class="logo">🅿️</div>
-<h1>SMART PARKING</h1>
-<p id="formSubtitle">Login to continue</p>
+let cars = [false, false, false, false, false, false];
+let bikes = [false, false, false, false, false, false];
 
-<p id="loginMessage"></p>
+let selectedSlot = null;
+let totalAmount = 0;
+let paymentDone = false;
 
-<form id="loginForm">
-<label>Email Address</label>
-<input type="email" id="loginEmail" placeholder="Enter email" required>
+// ==========================
+// PAGE ELEMENTS
+// ==========================
 
-<label>Password</label>
-<div class="password-box">
-<input type="password" id="loginPassword" placeholder="Password" required>
-<button type="button" class="small-btn" onclick="togglePassword('loginPassword',this)">Show</button>
-</div>
+const loginPage = document.getElementById("loginPage");
+const dashboardPage = document.getElementById("dashboardPage");
 
-<button type="submit">Login</button>
+const loginForm = document.getElementById("loginForm");
+const registerForm = document.getElementById("registerForm");
 
-<p>Don't have an account?
-<a href="#" onclick="showRegisterForm(event)">Create an account</a>
-</p>
+const loginMessage = document.getElementById("loginMessage");
 
-<button type="button" class="forgot" onclick="forgotPassword()">Forgot Password?</button>
-</form>
+// ==========================
+// REGISTER FORM
+// ==========================
 
-<!-- REGISTER -->
-<form id="registerForm" class="hidden">
-<h2>Create an Account</h2>
+window.showRegisterForm = function(event) {
+  event.preventDefault();
 
-<label>Email ID</label>
-<input type="email" id="registerEmail" placeholder="Enter email" required>
+  loginForm.classList.add("hidden");
+  registerForm.classList.remove("hidden");
 
-<label>Create Password</label>
-<input type="password" id="registerPassword" placeholder="Minimum 6 characters" minlength="6" required>
+  document.getElementById("formSubtitle").innerText =
+    "Create your account";
 
-<label>Confirm Password</label>
-<input type="password" id="confirmPassword" placeholder="Confirm password" required>
+  loginMessage.innerText = "";
+};
 
-<button type="submit">Create Account</button>
+window.showLoginForm = function(event) {
+  event.preventDefault();
 
-<p>Already have an account?
-<a href="#" onclick="showLoginForm(event)">Login</a>
-</p>
-</form>
+  registerForm.classList.add("hidden");
+  loginForm.classList.remove("hidden");
 
-</div>
-</section>
+  document.getElementById("formSubtitle").innerText =
+    "Login to continue";
 
-<!-- DASHBOARD -->
-<section id="dashboardPage" class="page hidden">
+  loginMessage.innerText = "";
+};
 
-<header>
-<h2>🅿️ SMART PARKING</h2>
-<p>Parking Management Dashboard</p>
-<button onclick="logoutUser()">Logout</button>
-</header>
+// ==========================
+// PASSWORD SHOW / HIDE
+// ==========================
 
-<main>
+window.togglePassword = function(id, button) {
+  const input = document.getElementById(id);
 
-<h2>Parking Availability</h2>
+  if (input.type === "password") {
+    input.type = "text";
+    button.innerText = "Hide";
+  } else {
+    input.type = "password";
+    button.innerText = "Show";
+  }
+};
 
-<div class="vehicle-section">
-<h3>🚗 Car Parking</h3>
-<div id="carSlots" class="slots"></div>
-</div>
+// ==========================
+// CREATE ACCOUNT
+// ==========================
 
-<div class="vehicle-section">
-<h3>🏍️ Bike Parking</h3>
-<div id="bikeSlots" class="slots"></div>
-</div>
+registerForm.addEventListener("submit", function(event) {
+  event.preventDefault();
 
-<div class="vehicle-section">
-<h3>Booking & Amount Calculation</h3>
+  const email = document.getElementById("registerEmail")
+    .value.trim().toLowerCase();
 
-<label>Vehicle Type</label>
-<select id="vehicle">
-<option value="bike">Bike</option>
-<option value="car">Car</option>
-</select>
+  const password = document.getElementById("registerPassword").value;
+  const confirm = document.getElementById("confirmPassword").value;
 
-<label>Selected Slot</label>
-<input id="selectedSlot" readonly placeholder="Select a parking slot">
+  if (password.length < 6) {
+    loginMessage.style.color = "red";
+    loginMessage.innerText = "Password must be at least 6 characters!";
+    return;
+  }
 
-<label>Entry Date & Time</label>
-<input type="datetime-local" id="entryTime" required>
+  if (password !== confirm) {
+    loginMessage.style.color = "red";
+    loginMessage.innerText = "Passwords do not match!";
+    return;
+  }
 
-<label>Exit Date & Time</label>
-<input type="datetime-local" id="exitTime" required>
+  if (localStorage.getItem("user_" + email)) {
+    loginMessage.style.color = "red";
+    loginMessage.innerText = "Account already exists!";
+    return;
+  }
 
-<button onclick="calculateAmount()">Calculate Amount</button>
+  localStorage.setItem("user_" + email, password);
 
-<h2 id="amount">Total: ₹0</h2>
-<p id="bookingMessage"></p>
-</div>
+  registerForm.reset();
 
-<div class="vehicle-section">
-<h3>Payment</h3>
-<p id="paymentAmount">Amount: ₹0</p>
+  registerForm.classList.add("hidden");
+  loginForm.classList.remove("hidden");
 
-<button onclick="payNow()">Pay Now</button>
-<button class="cancel" onclick="cancelPayment()">Cancel Payment</button>
+  document.getElementById("formSubtitle").innerText =
+    "Login to continue";
 
-<p id="paymentStatus"></p>
-</div>
+  loginMessage.style.color = "green";
+  loginMessage.innerText = "Account Created Successfully! Please Login.";
+});
 
-<div class="vehicle-section">
-<h3>Emergency Exit</h3>
-<button class="emergency" onclick="emergencyExit()">Emergency Exit</button>
-<p id="emergencyStatus"></p>
-</div>
+// ==========================
+// LOGIN
+// ==========================
 
-</main>
-</section>
+loginForm.addEventListener("submit", function(event) {
+  event.preventDefault();
 
-<script type="module" src="script.js"></script>
-</body>
-</html>
+  const email = document.getElementById("loginEmail")
+    .value.trim().toLowerCase();
+
+  const password = document.getElementById("loginPassword").value;
+
+  const savedPassword = localStorage.getItem("user_" + email);
+
+  if (savedPassword && savedPassword === password) {
+
+    loginMessage.style.color = "green";
+    loginMessage.innerText = "Login Successful!";
+
+    loginForm.reset();
+
+    setTimeout(function() {
+      loginPage.classList.add("hidden");
+      dashboardPage.classList.remove("hidden");
+      displaySlots();
+    }, 500);
+
+  } else {
+    loginMessage.style.color = "red";
+    loginMessage.innerText = "Invalid Email or Password!";
+  }
+});
+
+// ==========================
+// FORGOT PASSWORD
+// ==========================
+
+window.forgotPassword = function() {
+  alert("Please contact the administrator to reset your password.");
+};
+
+// ==========================
+// DISPLAY PARKING SLOTS
+// ==========================
+
+function displaySlots() {
+
+  const carContainer = document.getElementById("carSlots");
+  const bikeContainer = document.getElementById("bikeSlots");
+
+  carContainer.innerHTML = "";
+  bikeContainer.innerHTML = "";
+
+  cars.forEach(function(occupied, index) {
+    createSlot(carContainer, "car", index, occupied);
+  });
+
+  bikes.forEach(function(occupied, index) {
+    createSlot(bikeContainer, "bike", index, occupied);
+  });
+}
+
+function createSlot(container, type, index, occupied) {
+
+  const slot = document.createElement("div");
+
+  const slotName = type + "-" + index;
+
+  slot.className = "slot " +
+    (occupied ? "occupied" : "available");
+
+  if (selectedSlot === slotName) {
+    slot.classList.add("selected");
+  }
+
+  slot.innerText =
+    (type === "car" ? "🚗 " : "🏍️ ") +
+    type.toUpperCase() + " " + (index + 1) +
+    (occupied ? "\nOccupied" : "\nAvailable");
+
+  if (!occupied) {
+    slot.addEventListener("click", function() {
+      selectSlot(type, index);
+    });
+  }
+
+  container.appendChild(slot);
+}
+
+// ==========================
+// SELECT PARKING SLOT
+// ==========================
+
+function selectSlot(type, index) {
+
+  if (paymentDone) {
+    alert("Complete or release the current booking first!");
+    return;
+  }
+
+  const vehicle = document.getElementById("vehicle");
+
+  if (vehicle.value !== type) {
+    alert("Please select " + type + " vehicle type first!");
+    return;
+  }
+
+  if (type === "car" && cars[index]) return;
+  if (type === "bike" && bikes[index]) return;
+
+  selectedSlot = type + "-" + index;
+
+  document.getElementById("selectedSlot").value =
+    type.toUpperCase() + " " + (index + 1);
+
+  totalAmount = 0;
+
+  document.getElementById("amount").innerText = "Total: ₹0";
+  document.getElementById("paymentAmount").innerText = "Amount: ₹0";
+  document.getElementById("bookingMessage").innerText =
+    "Parking slot selected successfully.";
+
+  displaySlots();
+}
+
+// ==========================
+// VEHICLE TYPE CHANGE
+// ==========================
+
+document.getElementById("vehicle").addEventListener("change", function() {
+
+  if (!paymentDone) {
+    selectedSlot = null;
+    totalAmount = 0;
+
+    document.getElementById("selectedSlot").value = "";
+    document.getElementById("amount").innerText = "Total: ₹0";
+    document.getElementById("paymentAmount").innerText = "Amount: ₹0";
+
+    displaySlots();
+  }
+});
+
+// ==========================
+// CALCULATE PARKING AMOUNT
+// ==========================
+
+window.calculateAmount = function() {
+
+  if (selectedSlot === null) {
+    alert("Please select a parking slot!");
+    return;
+  }
+
+  if (paymentDone) {
+    alert("This slot is already booked!");
+    return;
+  }
+
+  const entry = document.getElementById("entryTime").value;
+  const exit = document.getElementById("exitTime").value;
+
+  if (!entry || !exit) {
+    alert("Please select entry and exit date & time!");
+    return;
+  }
+
+  const entryDate = new Date(entry);
+  const exitDate = new Date(exit);
+
+  const difference = exitDate - entryDate;
+
+  if (difference <= 0) {
+    alert("Exit time must be after entry time!");
+    return;
+  }
+
+  // Minimum one hour, rounded up
+  const hours = Math.ceil(difference / (1000 * 60 * 60));
+
+  const type = selectedSlot.startsWith("car") ? "car" : "bike";
+
+  // Parking rate per hour
+  const rate = type === "car" ? 40 : 20;
+
+  totalAmount = hours * rate;
+
+  document.getElementById("amount").innerText =
+    "Total: ₹" + totalAmount;
+
+  document.getElementById("paymentAmount").innerText =
+    "Amount: ₹" + totalAmount;
+
+  document.getElementById("bookingMessage").innerText =
+    hours + " hour(s) × ₹" + rate + " = ₹" + totalAmount;
+};
+
+// ==========================
+// PAYMENT
+// ==========================
+
+window.payNow = function() {
+
+  if (selectedSlot === null || totalAmount <= 0) {
+    alert("Please select a slot and calculate amount!");
+    return;
+  }
+
+  if (paymentDone) {
+    alert("Payment already completed!");
+    return;
+  }
+
+  const confirmPayment = confirm(
+    "Confirm payment of ₹" + totalAmount + "?"
+  );
+
+  if (!confirmPayment) return;
+
+  const type = selectedSlot.startsWith("car") ? "car" : "bike";
+  const index = Number(selectedSlot.split("-")[1]);
+
+  if (type === "car") {
+    if (cars[index]) {
+      alert("Slot is already occupied!");
+      return;
+    }
+    cars[index] = true;
+  } else {
+    if (bikes[index]) {
+      alert("Slot is already occupied!");
+      return;
+    }
+    bikes[index] = true;
+  }
+
+  paymentDone = true;
+
+  document.getElementById("paymentStatus").innerText =
+    "Payment Successful! Parking Slot Booked.";
+
+  document.getElementById("bookingMessage").innerText =
+    "Booking confirmed: " + selectedSlot.toUpperCase();
+
+  displaySlots();
+};
+
+// ==========================
+// CANCEL PAYMENT
+// ==========================
+
+window.cancelPayment = function() {
+
+  if (paymentDone) {
+    alert("Payment already completed. Use Emergency Exit to release slot.");
+    return;
+  }
+
+  totalAmount = 0;
+  selectedSlot = null;
+
+  document.getElementById("selectedSlot").value = "";
+  document.getElementById("amount").innerText = "Total: ₹0";
+  document.getElementById("paymentAmount").innerText = "Amount: ₹0";
+  document.getElementById("paymentStatus").innerText =
+    "Payment Cancelled.";
+
+  displaySlots();
+};
+
+// ==========================
+// EMERGENCY EXIT
+// ==========================
+
+window.emergencyExit = function() {
+
+  if (selectedSlot === null || !paymentDone) {
+    alert("No confirmed parking booking found!");
+    return;
+  }
+
+  const confirmExit = confirm(
+    "Are you sure you want to release this parking slot?"
+  );
+
+  if (!confirmExit) return;
+
+  const type = selectedSlot.startsWith("car") ? "car" : "bike";
+  const index = Number(selectedSlot.split("-")[1]);
+
+  if (type === "car") {
+    cars[index] = false;
+  } else {
+    bikes[index] = false;
+  }
+
+  selectedSlot = null;
+  totalAmount = 0;
+  paymentDone = false;
+
+  document.getElementById("selectedSlot").value = "";
+  document.getElementById("amount").innerText = "Total: ₹0";
+  document.getElementById("paymentAmount").innerText = "Amount: ₹0";
+  document.getElementById("paymentStatus").innerText = "";
+
+  document.getElementById("emergencyStatus").innerText =
+    "Parking slot released successfully!";
+
+  document.getElementById("bookingMessage").innerText = "";
+
+  displaySlots();
+};
+
+// ==========================
+// LOGOUT
+// ==========================
+
+window.logoutUser = function() {
+
+  const confirmLogout = confirm("Are you sure you want to logout?");
+
+  if (!confirmLogout) return;
+
+  dashboardPage.classList.add("hidden");
+  loginPage.classList.remove("hidden");
+
+  loginMessage.innerText = "";
+  loginForm.reset();
+
+  selectedSlot = null;
+  totalAmount = 0;
+  paymentDone = false;
+
+  document.getElementById("selectedSlot").value = "";
+  document.getElementById("amount").innerText = "Total: ₹0";
+  document.getElementById("paymentAmount").innerText = "Amount: ₹0";
+
+  document.getElementById("paymentStatus").innerText = "";
+  document.getElementById("emergencyStatus").innerText = "";
+  document.getElementById("bookingMessage").innerText = "";
+
+  displaySlots();
+};
+
+// INITIAL SETUP
+displaySlots();
