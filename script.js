@@ -1,122 +1,303 @@
+// SMART PARKING SYSTEM
 
-import { initializeApp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
+// ==========================
+// VARIABLES
+// ==========================
 
-import {
-  getAuth,
-  createUserWithEmailAndPassword,
-  signInWithEmailAndPassword
-} from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
+let cars = [false, false, false, false, false, false];
+let bikes = [false, false, false, false, false, false];
 
-// FIREBASE CONFIGURATION
-const firebaseConfig = {
-  apiKey: "AIzaSyAMJ3XAoWna0aFJKRQMiBMwEbkQ__uUz5g",
-  authDomain: "smartparking-with-payment.firebaseapp.com",
-  projectId: "smartparking-with-payment",
-  storageBucket: "smartparking-with-payment.firebasestorage.app",
-  messagingSenderId: "551249442327",
-  appId: "1:551249442327:web:b49c841c43eae1832c4e52"
-};
-
-// INITIALIZE FIREBASE
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-
-// GLOBAL VARIABLES
+let selectedSlot = null;
 let totalAmount = 0;
 let paymentDone = false;
-let selectedSlot = null;
 
-let cars = [false, true, false, false, true, false];
-let bikes = [false, false, true, false, false, false];
+// ==========================
+// PAGE ELEMENTS
+// ==========================
 
-// DASHBOARD
-function showDashboard() {
-  document.getElementById("welcomePage").classList.add("hidden");
-  document.getElementById("dashboardPage").classList.remove("hidden");
-  displaySlots();
-}
+const loginPage = document.getElementById("loginPage");
+const dashboardPage = document.getElementById("dashboardPage");
 
-// DISPLAY PARKING SLOTS
-function displaySlots() {
-  let carHTML = "";
-  let bikeHTML = "";
+const loginForm = document.getElementById("loginForm");
+const registerForm = document.getElementById("registerForm");
 
-  cars.forEach((occupied, i) => {
-    carHTML += `
-      <div class="slot ${occupied ? 'occupied' : 'available'}
-      ${selectedSlot === 'car-' + i ? 'selected' : ''}"
-      onclick="selectSlot('car', ${i})">
-        Car ${i + 1}<br>
-        ${occupied ? 'Occupied' : 'Available'}
-        ${selectedSlot === 'car-' + i ? '<br>✓ Selected' : ''}
-      </div>`;
-  });
+const loginMessage = document.getElementById("loginMessage");
 
-  bikes.forEach((occupied, i) => {
-    bikeHTML += `
-      <div class="slot ${occupied ? 'occupied' : 'available'}
-      ${selectedSlot === 'bike-' + i ? 'selected' : ''}"
-      onclick="selectSlot('bike', ${i})">
-        Bike ${i + 1}<br>
-        ${occupied ? 'Occupied' : 'Available'}
-        ${selectedSlot === 'bike-' + i ? '<br>✓ Selected' : ''}
-      </div>`;
-  });
+// ==========================
+// REGISTER FORM
+// ==========================
 
-  document.getElementById("carSlots").innerHTML = carHTML;
-  document.getElementById("bikeSlots").innerHTML = bikeHTML;
-}
+window.showRegisterForm = function(event) {
+  event.preventDefault();
 
-// SELECT SLOT
-function selectSlot(type, index) {
-  let slots = type === "car" ? cars : bikes;
+  loginForm.classList.add("hidden");
+  registerForm.classList.remove("hidden");
 
-  if (slots[index]) {
-    alert("This slot is already occupied!");
+  document.getElementById("formSubtitle").innerText =
+    "Create your account";
+
+  loginMessage.innerText = "";
+};
+
+window.showLoginForm = function(event) {
+  event.preventDefault();
+
+  registerForm.classList.add("hidden");
+  loginForm.classList.remove("hidden");
+
+  document.getElementById("formSubtitle").innerText =
+    "Login to continue";
+
+  loginMessage.innerText = "";
+};
+
+// ==========================
+// PASSWORD SHOW / HIDE
+// ==========================
+
+window.togglePassword = function(id, button) {
+  const input = document.getElementById(id);
+
+  if (input.type === "password") {
+    input.type = "text";
+    button.innerText = "Hide";
+  } else {
+    input.type = "password";
+    button.innerText = "Show";
+  }
+};
+
+// ==========================
+// CREATE ACCOUNT
+// ==========================
+
+registerForm.addEventListener("submit", function(event) {
+  event.preventDefault();
+
+  const email = document.getElementById("registerEmail")
+    .value.trim().toLowerCase();
+
+  const password = document.getElementById("registerPassword").value;
+  const confirm = document.getElementById("confirmPassword").value;
+
+  if (password.length < 6) {
+    loginMessage.style.color = "red";
+    loginMessage.innerText = "Password must be at least 6 characters!";
     return;
   }
+
+  if (password !== confirm) {
+    loginMessage.style.color = "red";
+    loginMessage.innerText = "Passwords do not match!";
+    return;
+  }
+
+  if (localStorage.getItem("user_" + email)) {
+    loginMessage.style.color = "red";
+    loginMessage.innerText = "Account already exists!";
+    return;
+  }
+
+  localStorage.setItem("user_" + email, password);
+
+  registerForm.reset();
+
+  registerForm.classList.add("hidden");
+  loginForm.classList.remove("hidden");
+
+  document.getElementById("formSubtitle").innerText =
+    "Login to continue";
+
+  loginMessage.style.color = "green";
+  loginMessage.innerText = "Account Created Successfully! Please Login.";
+});
+
+// ==========================
+// LOGIN
+// ==========================
+
+loginForm.addEventListener("submit", function(event) {
+  event.preventDefault();
+
+  const email = document.getElementById("loginEmail")
+    .value.trim().toLowerCase();
+
+  const password = document.getElementById("loginPassword").value;
+
+  const savedPassword = localStorage.getItem("user_" + email);
+
+  if (savedPassword && savedPassword === password) {
+
+    loginMessage.style.color = "green";
+    loginMessage.innerText = "Login Successful!";
+
+    loginForm.reset();
+
+    setTimeout(function() {
+      loginPage.classList.add("hidden");
+      dashboardPage.classList.remove("hidden");
+      displaySlots();
+    }, 500);
+
+  } else {
+    loginMessage.style.color = "red";
+    loginMessage.innerText = "Invalid Email or Password!";
+  }
+});
+
+// ==========================
+// FORGOT PASSWORD
+// ==========================
+
+window.forgotPassword = function() {
+  alert("Please contact the administrator to reset your password.");
+};
+
+// ==========================
+// DISPLAY PARKING SLOTS
+// ==========================
+
+function displaySlots() {
+
+  const carContainer = document.getElementById("carSlots");
+  const bikeContainer = document.getElementById("bikeSlots");
+
+  carContainer.innerHTML = "";
+  bikeContainer.innerHTML = "";
+
+  cars.forEach(function(occupied, index) {
+    createSlot(carContainer, "car", index, occupied);
+  });
+
+  bikes.forEach(function(occupied, index) {
+    createSlot(bikeContainer, "bike", index, occupied);
+  });
+}
+
+function createSlot(container, type, index, occupied) {
+
+  const slot = document.createElement("div");
+
+  const slotName = type + "-" + index;
+
+  slot.className = "slot " +
+    (occupied ? "occupied" : "available");
+
+  if (selectedSlot === slotName) {
+    slot.classList.add("selected");
+  }
+
+  slot.innerText =
+    (type === "car" ? "🚗 " : "🏍️ ") +
+    type.toUpperCase() + " " + (index + 1) +
+    (occupied ? "\nOccupied" : "\nAvailable");
+
+  if (!occupied) {
+    slot.addEventListener("click", function() {
+      selectSlot(type, index);
+    });
+  }
+
+  container.appendChild(slot);
+}
+
+// ==========================
+// SELECT PARKING SLOT
+// ==========================
+
+function selectSlot(type, index) {
+
+  if (paymentDone) {
+    alert("Complete or release the current booking first!");
+    return;
+  }
+
+  const vehicle = document.getElementById("vehicle");
+
+  if (vehicle.value !== type) {
+    alert("Please select " + type + " vehicle type first!");
+    return;
+  }
+
+  if (type === "car" && cars[index]) return;
+  if (type === "bike" && bikes[index]) return;
 
   selectedSlot = type + "-" + index;
-  document.getElementById("vehicle").value = type;
+
+  document.getElementById("selectedSlot").value =
+    type.toUpperCase() + " " + (index + 1);
+
+  totalAmount = 0;
+
+  document.getElementById("amount").innerText = "Total: ₹0";
+  document.getElementById("paymentAmount").innerText = "Amount: ₹0";
+  document.getElementById("bookingMessage").innerText =
+    "Parking slot selected successfully.";
 
   displaySlots();
 }
 
+// ==========================
+// VEHICLE TYPE CHANGE
+// ==========================
+
+document.getElementById("vehicle").addEventListener("change", function() {
+
+  if (!paymentDone) {
+    selectedSlot = null;
+    totalAmount = 0;
+
+    document.getElementById("selectedSlot").value = "";
+    document.getElementById("amount").innerText = "Total: ₹0";
+    document.getElementById("paymentAmount").innerText = "Amount: ₹0";
+
+    displaySlots();
+  }
+});
+
+// ==========================
 // CALCULATE PARKING AMOUNT
-function calculateAmount() {
+// ==========================
+
+window.calculateAmount = function() {
+
   if (selectedSlot === null) {
-    alert("Please select a parking slot first!");
+    alert("Please select a parking slot!");
     return;
   }
 
-  let vehicle = document.getElementById("vehicle").value;
-  let entryValue = document.getElementById("entryTime").value;
-  let exitValue = document.getElementById("exitTime").value;
-
-  if (!entryValue || !exitValue) {
-    alert("Select entry and exit date/time");
+  if (paymentDone) {
+    alert("This slot is already booked!");
     return;
   }
 
-  let entry = new Date(entryValue);
-  let exit = new Date(exitValue);
+  const entry = document.getElementById("entryTime").value;
+  const exit = document.getElementById("exitTime").value;
 
-  let hours = (exit - entry) / 3600000;
-
-  if (hours <= 0) {
-    alert("Invalid date or time");
+  if (!entry || !exit) {
+    alert("Please select entry and exit date & time!");
     return;
   }
 
-  let startingRate = vehicle === "bike" ? 20 : 25;
-  let extraRate = vehicle === "bike" ? 5 : 10;
+  const entryDate = new Date(entry);
+  const exitDate = new Date(exit);
 
-  let totalHours = Math.ceil(hours);
+  const difference = exitDate - entryDate;
 
-  totalAmount = startingRate +
-    Math.max(0, totalHours - 1) * extraRate;
+  if (difference <= 0) {
+    alert("Exit time must be after entry time!");
+    return;
+  }
 
-  paymentDone = false;
+  // Minimum one hour, rounded up
+  const hours = Math.ceil(difference / (1000 * 60 * 60));
+
+  const type = selectedSlot.startsWith("car") ? "car" : "bike";
+
+  // Parking rate per hour
+  const rate = type === "car" ? 40 : 20;
+
+  totalAmount = hours * rate;
 
   document.getElementById("amount").innerText =
     "Total: ₹" + totalAmount;
@@ -124,105 +305,156 @@ function calculateAmount() {
   document.getElementById("paymentAmount").innerText =
     "Amount: ₹" + totalAmount;
 
-  document.getElementById("paymentStatus").innerText = "";
-}
+  document.getElementById("bookingMessage").innerText =
+    hours + " hour(s) × ₹" + rate + " = ₹" + totalAmount;
+};
 
-// DEMO PAYMENT
-function payNow() {
+// ==========================
+// PAYMENT
+// ==========================
+
+window.payNow = function() {
+
   if (selectedSlot === null || totalAmount <= 0) {
-    alert("Select slot and calculate amount first");
+    alert("Please select a slot and calculate amount!");
     return;
   }
 
-  document.getElementById("paymentStatus").innerText =
-    "Payment Successful! (Demo Only)";
+  if (paymentDone) {
+    alert("Payment already completed!");
+    return;
+  }
+
+  const confirmPayment = confirm(
+    "Confirm payment of ₹" + totalAmount + "?"
+  );
+
+  if (!confirmPayment) return;
+
+  const type = selectedSlot.startsWith("car") ? "car" : "bike";
+  const index = Number(selectedSlot.split("-")[1]);
+
+  if (type === "car") {
+    if (cars[index]) {
+      alert("Slot is already occupied!");
+      return;
+    }
+    cars[index] = true;
+  } else {
+    if (bikes[index]) {
+      alert("Slot is already occupied!");
+      return;
+    }
+    bikes[index] = true;
+  }
 
   paymentDone = true;
-}
 
+  document.getElementById("paymentStatus").innerText =
+    "Payment Successful! Parking Slot Booked.";
+
+  document.getElementById("bookingMessage").innerText =
+    "Booking confirmed: " + selectedSlot.toUpperCase();
+
+  displaySlots();
+};
+
+// ==========================
 // CANCEL PAYMENT
-function cancelPayment() {
-  totalAmount = 0;
-  paymentDone = false;
+// ==========================
 
+window.cancelPayment = function() {
+
+  if (paymentDone) {
+    alert("Payment already completed. Use Emergency Exit to release slot.");
+    return;
+  }
+
+  totalAmount = 0;
+  selectedSlot = null;
+
+  document.getElementById("selectedSlot").value = "";
   document.getElementById("amount").innerText = "Total: ₹0";
   document.getElementById("paymentAmount").innerText = "Amount: ₹0";
   document.getElementById("paymentStatus").innerText =
-    "Payment Cancelled";
-}
+    "Payment Cancelled.";
 
+  displaySlots();
+};
+
+// ==========================
 // EMERGENCY EXIT
-function emergencyExit() {
-  document.getElementById("emergencyStatus").innerText =
-    "Emergency exit requested. Contact parking staff.";
-}
+// ==========================
 
-// FIREBASE LOGIN
-async function loginUser(event) {
-  event.preventDefault();
+window.emergencyExit = function() {
 
-  const email = document.getElementById("loginEmail").value.trim();
-  const password = document.getElementById("loginPassword").value;
-
-  const message = document.getElementById("loginMessage");
-
-  if (!email || !password) {
-    message.innerText = "Enter email and password";
+  if (selectedSlot === null || !paymentDone) {
+    alert("No confirmed parking booking found!");
     return;
   }
 
-  try {
-    message.innerText = "Please wait...";
+  const confirmExit = confirm(
+    "Are you sure you want to release this parking slot?"
+  );
 
-    const userCredential = await signInWithEmailAndPassword(
-      auth,
-      email,
-      password
-    );
+  if (!confirmExit) return;
 
-    message.innerText = "Login Successful!";
+  const type = selectedSlot.startsWith("car") ? "car" : "bike";
+  const index = Number(selectedSlot.split("-")[1]);
 
-    document.getElementById("loginPage").classList.add("hidden");
-    document.getElementById("welcomePage").classList.remove("hidden");
-
-  } catch (error) {
-    message.innerText = error.message;
+  if (type === "car") {
+    cars[index] = false;
+  } else {
+    bikes[index] = false;
   }
-}
 
-// FIREBASE REGISTER
-async function registerUser(event) {
-  event.preventDefault();
+  selectedSlot = null;
+  totalAmount = 0;
+  paymentDone = false;
 
-  const email = document.getElementById("loginEmail").value.trim();
-  const password = document.getElementById("loginPassword").value;
+  document.getElementById("selectedSlot").value = "";
+  document.getElementById("amount").innerText = "Total: ₹0";
+  document.getElementById("paymentAmount").innerText = "Amount: ₹0";
+  document.getElementById("paymentStatus").innerText = "";
 
-  const message = document.getElementById("loginMessage");
+  document.getElementById("emergencyStatus").innerText =
+    "Parking slot released successfully!";
 
-  try {
-    const userCredential = await createUserWithEmailAndPassword(
-      auth,
-      email,
-      password
-    );
+  document.getElementById("bookingMessage").innerText = "";
 
-    message.innerText = "Account created successfully!";
+  displaySlots();
+};
 
-    document.getElementById("loginPage").classList.add("hidden");
-    document.getElementById("welcomePage").classList.remove("hidden");
+// ==========================
+// LOGOUT
+// ==========================
 
-  } catch (error) {
-    message.innerText = error.message;
-  }
-}
+window.logoutUser = function() {
 
-// MAKE FUNCTIONS AVAILABLE TO HTML
-window.showDashboard = showDashboard;
-window.displaySlots = displaySlots;
-window.selectSlot = selectSlot;
-window.calculateAmount = calculateAmount;
-window.payNow = payNow;
-window.cancelPayment = cancelPayment;
-window.emergencyExit = emergencyExit;
-window.loginUser = loginUser;
-window.registerUser = registerUser;
+  const confirmLogout = confirm("Are you sure you want to logout?");
+
+  if (!confirmLogout) return;
+
+  dashboardPage.classList.add("hidden");
+  loginPage.classList.remove("hidden");
+
+  loginMessage.innerText = "";
+  loginForm.reset();
+
+  selectedSlot = null;
+  totalAmount = 0;
+  paymentDone = false;
+
+  document.getElementById("selectedSlot").value = "";
+  document.getElementById("amount").innerText = "Total: ₹0";
+  document.getElementById("paymentAmount").innerText = "Amount: ₹0";
+
+  document.getElementById("paymentStatus").innerText = "";
+  document.getElementById("emergencyStatus").innerText = "";
+  document.getElementById("bookingMessage").innerText = "";
+
+  displaySlots();
+};
+
+// INITIAL SETUP
+displaySlots();

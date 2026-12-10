@@ -1,4 +1,3 @@
-
 * {
   margin: 0;
   padding: 0;
@@ -19,21 +18,23 @@ body {
   min-height: 100vh;
 }
 
-.welcome {
+/* LOGIN PAGE */
+#loginPage {
   display: flex;
   justify-content: center;
   align-items: center;
-  background: linear-gradient(135deg, #071b36, #1266a3);
   padding: 20px;
+  background: linear-gradient(135deg, #071b36, #1266a3);
 }
 
-.welcome-card {
+.login-card {
+  width: 100%;
+  max-width: 430px;
+  padding: 35px 25px;
   background: white;
-  padding: 40px 25px;
   border-radius: 20px;
   text-align: center;
-  width: 100%;
-  max-width: 400px;
+  box-shadow: 0 5px 20px #0003;
 }
 
 .logo {
@@ -41,29 +42,80 @@ body {
   margin-bottom: 15px;
 }
 
-.welcome-card h1 {
-  font-size: 27px;
-  color: #07518c;
-  margin-bottom: 12px;
+.login-card h1 {
+  color: #07558a;
+  font-size: 30px;
 }
 
-.welcome-card p {
+.login-card h2 {
+  margin: 15px 0;
+}
+
+.login-card p {
+  margin-top: 15px;
   color: #65758b;
-  margin-bottom: 25px;
+}
+
+label {
+  display: block;
+  text-align: left;
+  margin-top: 18px;
+  font-weight: bold;
+}
+
+input, select {
+  width: 100%;
+  padding: 14px;
+  margin-top: 8px;
+  border: 1px solid #ccd5df;
+  border-radius: 8px;
+  background: white;
+  font-size: 15px;
 }
 
 button {
+  width: 100%;
+  padding: 13px 18px;
+  margin-top: 15px;
   background: #0877c9;
   color: white;
   border: none;
-  padding: 13px 20px;
   border-radius: 9px;
-  width: 100%;
   font-size: 16px;
-  margin-top: 15px;
   cursor: pointer;
 }
 
+button:hover {
+  background: #07518c;
+}
+
+.login-card a {
+  color: #0877c9;
+  font-weight: bold;
+  text-decoration: none;
+}
+
+.password-box {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}
+
+.password-box input {
+  flex: 1;
+  min-width: 0;
+}
+
+.password-box .small-btn {
+  width: auto;
+  padding: 13px;
+}
+
+.forgot {
+  background: #65758b;
+}
+
+/* DASHBOARD */
 header {
   background: #082b50;
   color: white;
@@ -75,19 +127,24 @@ header p {
   color: #c8d9ec;
 }
 
+header button {
+  background: #d94343;
+  max-width: 120px;
+}
+
 main {
   padding: 18px;
   max-width: 750px;
   margin: auto;
 }
 
-main > h3 {
-  margin-bottom: 15px;
+main > h2 {
+  margin-bottom: 18px;
 }
 
 .vehicle-section {
   background: white;
-  padding: 18px;
+  padding: 20px;
   border-radius: 13px;
   margin-bottom: 18px;
   box-shadow: 0 3px 12px #00000010;
@@ -104,12 +161,14 @@ main > h3 {
 }
 
 .slot {
-  padding: 15px 5px;
+  padding: 18px 5px;
   text-align: center;
   border-radius: 9px;
   color: white;
   font-weight: bold;
   font-size: 13px;
+  cursor: pointer;
+  transition: 0.2s;
 }
 
 .available {
@@ -118,21 +177,12 @@ main > h3 {
 
 .occupied {
   background: #d94343;
+  cursor: not-allowed;
 }
 
-label {
-  display: block;
-  margin-top: 15px;
-  font-weight: bold;
-}
-
-input, select {
-  width: 100%;
-  padding: 12px;
-  margin-top: 8px;
-  border: 1px solid #ccd5df;
-  border-radius: 8px;
-  background: white;
+.slot.selected {
+  background: #07518c;
+  outline: 3px solid #ffbd35;
 }
 
 .cancel {
@@ -143,38 +193,26 @@ input, select {
   background: #d52f36;
 }
 
-#paymentStatus, #emergencyStatus {
+#amount {
+  margin-top: 18px;
+  color: #0877c9;
+}
+
+#loginMessage,
+#bookingMessage,
+#paymentStatus,
+#emergencyStatus {
   margin-top: 12px;
   font-weight: bold;
-  
-.slot {
-  cursor: pointer;
-  transition: 0.2s;
+  overflow-wrap: anywhere;
 }
 
-.slot.selected {
-  background: #07518c;
-  outline: 3px solid #ffbd35;
-  transform: scale(1.04);
-}
+@media(max-width: 400px) {
+  .login-card {
+    padding: 25px 17px;
+  }
 
-#loginPage {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
-
-#loginPage label {
-  text-align: left;
-}
-
-#loginPage input {
-  margin-bottom: 8px;
-}
-
-#loginMessage {
-  margin-top: 12px;
-  color: #d94343;
-}
-
+  .slots {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
