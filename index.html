@@ -11,11 +11,9 @@
 <!-- LOGIN PAGE -->
 <section id="loginPage" class="page">
 <div class="login-card">
-
 <div class="logo">🅿️</div>
 <h1>SMART PARKING</h1>
 <p id="formSubtitle">Login to continue</p>
-
 <p id="loginMessage"></p>
 
 <form id="loginForm">
@@ -56,7 +54,6 @@
 <a href="#" onclick="showLoginForm(event)">Login</a>
 </p>
 </form>
-
 </div>
 </section>
 
@@ -70,7 +67,6 @@
 </header>
 
 <main>
-
 <h2>Parking Availability</h2>
 
 <div class="vehicle-section">
@@ -83,6 +79,7 @@
 <div id="bikeSlots" class="slots"></div>
 </div>
 
+<!-- BOOKING -->
 <div class="vehicle-section">
 <h3>Booking & Amount Calculation</h3>
 
@@ -91,7 +88,11 @@
 <option value="bike">Bike</option>
 <option value="car">Car</option>
 </select>
-  
+
+<label>Vehicle Registration Number</label>
+<input type="text" id="vehicleNumber"
+placeholder="Example: KL01AB1234"
+maxlength="13" autocomplete="off" required>
 
 <label>Selected Slot</label>
 <input id="selectedSlot" readonly placeholder="Select a parking slot">
@@ -99,28 +100,58 @@
 <label>Entry Date & Time</label>
 <input type="datetime-local" id="entryTime" required>
 
-<label>Exit Date & Time</label>
+<label>Planned Exit Date & Time</label>
 <input type="datetime-local" id="exitTime" required>
 
-<button onclick="calculateAmount()">Calculate Amount</button>
+<button type="button" onclick="calculateAmount()">Calculate Amount</button>
 
 <h2 id="amount">Total: ₹0</h2>
 <p id="bookingMessage"></p>
 </div>
 
+<!-- PAYMENT -->
 <div class="vehicle-section">
 <h3>Payment</h3>
 <p id="paymentAmount">Amount: ₹0</p>
 
-<button onclick="payNow()">Pay Now</button>
-<button class="cancel" onclick="cancelPayment()">Cancel Payment</button>
+<button type="button" onclick="payNow()">Pay Now</button>
+<button type="button" class="cancel" onclick="cancelPayment()">Cancel Payment</button>
 
 <p id="paymentStatus"></p>
 </div>
 
+<!-- EXTRA TIME -->
+<div class="vehicle-section">
+<h3>Extra Time & Exit Payment</h3>
+
+<label>Actual Exit Date & Time</label>
+<input type="datetime-local" id="actualExitTime">
+
+<button type="button" onclick="calculateExtraAmount()">Calculate Extra Amount</button>
+
+<h2 id="extraAmount">Extra Amount: ₹0</h2>
+
+<button type="button" onclick="payExtraAmount()">Pay Extra Amount</button>
+
+<p id="extraPaymentStatus"></p>
+</div>
+
+<!-- GATE -->
+<div class="vehicle-section">
+<h3>🚧 Gate Status</h3>
+
+<h2 id="gateStatus">Gate: CLOSED</h2>
+<p id="gateMessage">Complete booking and payment to request gate access.</p>
+
+<button type="button" onclick="requestGateOpen()">Request Gate Open</button>
+</div>
+
+<!-- EMERGENCY EXIT -->
 <div class="vehicle-section">
 <h3>Emergency Exit</h3>
-<button class="emergency" onclick="emergencyExit()">Emergency Exit</button>
+
+<button type="button" class="emergency" onclick="emergencyExit()">Emergency Exit</button>
+
 <p id="emergencyStatus"></p>
 </div>
 
