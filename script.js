@@ -12,7 +12,12 @@ import {
   sendPasswordResetEmail,
   signOut
 } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
-
+import {
+  getFirestore,
+  collection,
+  addDoc,
+  serverTimestamp
+} from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
 // =====================================
 // FIREBASE CONFIGURATION
 // =====================================
@@ -28,6 +33,7 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
+const db = getFirestore(app);
 
 // =====================================
 // VARIABLES
@@ -39,6 +45,7 @@ let bikes = [false, false, false, false, false, false];
 let selectedSlot = null;
 let totalAmount = 0;
 let paymentDone = false;
+let bookedVehicleNumber = "";
 
 // =====================================
 // PAGE ELEMENTS
@@ -402,7 +409,24 @@ window.calculateAmount = function() {
     alert("Booking already completed!");
     return;
   }
+const plateInput = document.getElementById("vehicleNumber");
 
+if (!plateInput) {
+  alert("Vehicle number field is missing!");
+  return;
+}
+
+const plate = plateInput.value
+  .toUpperCase()
+  .replace(/\s+/g, "");
+
+if (!/^[A-Z0-9]{6,13}$/.test(plate)) {
+  alert("Please enter a valid vehicle number.");
+  plateInput.focus();
+  return;
+}
+
+bookedVehicleNumber = plate;
   const entry = document.getElementById("entryTime").value;
   const exit = document.getElementById("exitTime").value;
 
@@ -449,8 +473,7 @@ window.calculateAmount = function() {
 // =====================================
 // PAYMENT DEMO
 // =====================================
-
-window.payNow = function() {
+window.payNow = async function() {
 
   if (!selectedSlot || totalAmount <= 0) {
     alert("Select a slot and calculate amount first!");
@@ -462,6 +485,21 @@ window.payNow = function() {
     return;
   }
 
+  const user = auth.currentUser;
+
+  if (!user) {
+    alert("Please login first!");
+    return;
+  }
+
+  const currentPlate = document.getElementById("vehicleNumber")
+    .value.toUpperCase().replace(/\s+/g, "");
+
+  if (!bookedVehicleNumber || currentPlate !== bookedVehicleNumber) {
+    alert("Please calculate the amount again with the correct vehicle number.");
+    return;
+  }
+
   const confirmed = confirm(
     "Confirm demo payment of ₹" + totalAmount + "?"
   );
@@ -469,41 +507,73 @@ window.payNow = function() {
   if (!confirmed) return;
 
   const type = selectedSlot.startsWith("car") ? "car" : "bike";
-
   const index = Number(selectedSlot.split("-")[1]);
 
-  if (type === "car") {
-
-    if (cars[index]) {
-      alert("Slot already occupied!");
-      return;
-    }
-
-    cars[index] = true;
-
-  } else {
-
-    if (bikes[index]) {
-      alert("Slot already occupied!");
-      return;
-    }
-
-    bikes[index] = true;
-
+  if (type === "car" && cars[index]) {
+    alert("Slot already occupied!");
+    return;
   }
 
-  paymentDone = true;
+  if (type === "bike" && bikes[index]) {
+    alert("Slot already occupied!");
+    return;
+  }
 
-  document.getElementById("paymentStatus").innerText =
-    "Demo Payment Successful! Parking Slot Booked.";
+  try {
 
-  document.getElementById("bookingMessage").innerText =
-    "Booking confirmed: " + selectedSlot.toUpperCase();
+    document.getElementById("paymentStatus").innerText =
+      "Saving booking...";
 
-  displaySlots();
+    const bookingData = {
+      userId: user.uid,
+      email: user.email,
+      vehicleNumber: bookedVehicleNumber,
+      vehicleType: type,
+      slot: selectedSlot,
+      entryTime: document.getElementById("entryTime").value,
+      exitTime: document.getElementById("exitTime").value,
+      amount: totalAmount,
+      paymentStatus: "demo_success",
+      bookingStatus: "active",
+      createdAt: serverTimestamp()
+    };
 
+    const bookingRef = await addDoc(
+      collection(db, "bookings"),
+      bookingData
+    );
+
+    if (type === "car") {
+      cars[index] = true;
+    } else {
+      bikes[index] = true;
+    }
+
+    paymentDone = true;
+
+    document.getElementById("paymentStatus").innerText =
+      "Demo payment successful! Booking saved.";
+
+    document.getElementById("bookingMessage").innerText =
+      "Booking confirmed: " + selectedSlot.toUpperCase() +
+      " | Vehicle: " + bookedVehicleNumber;
+
+    displaySlots();
+
+    console.log("Booking ID:", bookingRef.id);
+
+  } catch (error) {
+
+    console.error("Booking save error:", error);
+
+    document.getElementById("paymentStatus").innerText =
+      "Could not save booking. Please try again.";
+
+    alert("Booking save failed: " + error.message);
+  }
 };
 
+  
 // =====================================
 // CANCEL PAYMENT
 // =====================================
@@ -512,11 +582,19 @@ window.cancelPayment = function() {
 
   if (paymentDone) {
     alert("Booking already confirmed. Use Emergency Exit.");
+    const currentPlate = document.getElementById("vehicleNumber")
+  .value.toUpperCase()
+  .replace(/\s+/g, "");
+
+if (!bookedVehicleNumber || currentPlate !== bookedVehicleNumber) {
+  alert("Please calculate the amount again with the correct vehicle number.");
+  return;
+}
     return;
   }
 
   totalAmount = 0;
-  selectedSlot = null;
+  bookedVehicleNumber = "";
 
   document.getElementById("selectedSlot").value = "";
 
@@ -554,7 +632,7 @@ window.emergencyExit = function() {
     bikes[index] = false;
   }
 
-  selectedSlot = null;
+  bookedVehicleNumber = "";
   totalAmount = 0;
   paymentDone = false;
 
@@ -594,7 +672,7 @@ window.logoutUser = async function() {
 
     loginForm.reset();
 
-    selectedSlot = null;
+    bookedVehicleNumber = "";
     totalAmount = 0;
     paymentDone = false;
 
@@ -609,6 +687,9 @@ window.logoutUser = async function() {
     document.getElementById("emergencyStatus").innerText = "";
 
     document.getElementById("bookingMessage").innerText = "";
+    document.getElementById("bookingMessage").innerText =
+  "Booking confirmed: " + selectedSlot.toUpperCase() +
+  " | Vehicle: " + bookedVehicleNumber;
 
     displaySlots();
 
