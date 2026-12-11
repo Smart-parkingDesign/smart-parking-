@@ -12,12 +12,14 @@ import {
   sendPasswordResetEmail,
   signOut
 } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
+
 import {
   getFirestore,
   collection,
   addDoc,
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
+
 // =====================================
 // FIREBASE CONFIGURATION
 // =====================================
@@ -45,7 +47,16 @@ let bikes = [false, false, false, false, false, false];
 let selectedSlot = null;
 let totalAmount = 0;
 let paymentDone = false;
+
 let bookedVehicleNumber = "";
+let bookingId = null;
+
+let extraAmountValue = 0;
+let extraPaymentDone = false;
+
+// Existing rates in your current script
+const BIKE_RATE = 25;
+const CAR_RATE = 35;
 
 // =====================================
 // PAGE ELEMENTS
@@ -58,6 +69,27 @@ const loginForm = document.getElementById("loginForm");
 const registerForm = document.getElementById("registerForm");
 
 const loginMessage = document.getElementById("loginMessage");
+
+// =====================================
+// HELPER
+// =====================================
+
+function resetExtraPayment() {
+  extraAmountValue = 0;
+  extraPaymentDone = false;
+
+  document.getElementById("extraAmount").innerText =
+    "Extra Amount: ₹0";
+
+  document.getElementById("extraPaymentStatus").innerText = "";
+}
+
+function setGateStatus(status, message) {
+  document.getElementById("gateStatus").innerText =
+    "Gate: " + status;
+
+  document.getElementById("gateMessage").innerText = message;
+}
 
 // =====================================
 // SHOW REGISTER FORM
@@ -133,18 +165,17 @@ function showError(error) {
 // =====================================
 
 registerForm.addEventListener("submit", async function(event) {
-
   event.preventDefault();
 
   const email = document.getElementById("registerEmail")
     .value.trim().toLowerCase();
 
   const password = document.getElementById("registerPassword").value;
-
   const confirm = document.getElementById("confirmPassword").value;
 
   if (password.length < 6) {
-    loginMessage.innerText = "Password must be at least 6 characters.";
+    loginMessage.innerText =
+      "Password must be at least 6 characters.";
     loginMessage.style.color = "red";
     return;
   }
@@ -156,7 +187,6 @@ registerForm.addEventListener("submit", async function(event) {
   }
 
   try {
-
     loginMessage.style.color = "blue";
     loginMessage.innerText = "Creating account...";
 
@@ -164,7 +194,6 @@ registerForm.addEventListener("submit", async function(event) {
       await createUserWithEmailAndPassword(auth, email, password);
 
     await sendEmailVerification(userCredential.user);
-
     await signOut(auth);
 
     registerForm.reset();
@@ -176,14 +205,12 @@ registerForm.addEventListener("submit", async function(event) {
       "Login to continue";
 
     loginMessage.style.color = "green";
-
     loginMessage.innerText =
-      "Account created! Please verify your email using the link sent to your inbox before login.";
+      "Account created! Verify your email before login.";
 
   } catch (error) {
     showError(error);
   }
-
 });
 
 // =====================================
@@ -191,7 +218,6 @@ registerForm.addEventListener("submit", async function(event) {
 // =====================================
 
 loginForm.addEventListener("submit", async function(event) {
-
   event.preventDefault();
 
   const email = document.getElementById("loginEmail")
@@ -200,7 +226,6 @@ loginForm.addEventListener("submit", async function(event) {
   const password = document.getElementById("loginPassword").value;
 
   try {
-
     loginMessage.style.color = "blue";
     loginMessage.innerText = "Checking login...";
 
@@ -210,11 +235,9 @@ loginForm.addEventListener("submit", async function(event) {
     const user = userCredential.user;
 
     if (!user.emailVerified) {
-
       await signOut(auth);
 
       loginMessage.style.color = "red";
-
       loginMessage.innerText =
         "Please verify your email first. Check your inbox.";
 
@@ -227,18 +250,14 @@ loginForm.addEventListener("submit", async function(event) {
     loginForm.reset();
 
     setTimeout(function() {
-
       loginPage.classList.add("hidden");
       dashboardPage.classList.remove("hidden");
-
       displaySlots();
-
     }, 500);
 
   } catch (error) {
     showError(error);
   }
-
 });
 
 // =====================================
@@ -246,37 +265,31 @@ loginForm.addEventListener("submit", async function(event) {
 // =====================================
 
 window.forgotPassword = async function() {
-
   const email = document.getElementById("loginEmail")
     .value.trim().toLowerCase();
 
   if (!email) {
-
     loginMessage.style.color = "red";
     loginMessage.innerText =
       "Please enter your registered email address first.";
 
     document.getElementById("loginEmail").focus();
-
     return;
   }
 
   try {
-
     loginMessage.style.color = "blue";
     loginMessage.innerText = "Sending password reset email...";
 
     await sendPasswordResetEmail(auth, email);
 
     loginMessage.style.color = "green";
-
     loginMessage.innerText =
-      "Password reset link sent! Check your email inbox.";
+      "Password reset link sent! Check your email.";
 
   } catch (error) {
     showError(error);
   }
-
 };
 
 // =====================================
@@ -284,7 +297,6 @@ window.forgotPassword = async function() {
 // =====================================
 
 function displaySlots() {
-
   const carContainer = document.getElementById("carSlots");
   const bikeContainer = document.getElementById("bikeSlots");
 
@@ -298,7 +310,6 @@ function displaySlots() {
   bikes.forEach(function(occupied, index) {
     createSlot(bikeContainer, "bike", index, occupied);
   });
-
 }
 
 // =====================================
@@ -306,9 +317,7 @@ function displaySlots() {
 // =====================================
 
 function createSlot(container, type, index, occupied) {
-
   const slot = document.createElement("div");
-
   const slotName = type + "-" + index;
 
   slot.className = "slot " +
@@ -324,15 +333,12 @@ function createSlot(container, type, index, occupied) {
     (occupied ? "\nOccupied" : "\nAvailable");
 
   if (!occupied) {
-
     slot.addEventListener("click", function() {
       selectSlot(type, index);
     });
-
   }
 
   container.appendChild(slot);
-
 }
 
 // =====================================
@@ -340,7 +346,6 @@ function createSlot(container, type, index, occupied) {
 // =====================================
 
 function selectSlot(type, index) {
-
   if (paymentDone) {
     alert("Release your current booking first!");
     return;
@@ -359,16 +364,19 @@ function selectSlot(type, index) {
     type.toUpperCase() + " " + (index + 1);
 
   totalAmount = 0;
+  bookedVehicleNumber = "";
 
   document.getElementById("amount").innerText = "Total: ₹0";
-
   document.getElementById("paymentAmount").innerText = "Amount: ₹0";
-
   document.getElementById("bookingMessage").innerText =
     "Parking slot selected successfully.";
 
-  displaySlots();
+  document.getElementById("paymentStatus").innerText = "";
 
+  resetExtraPayment();
+  setGateStatus("CLOSED", "Complete booking and payment to request gate access.");
+
+  displaySlots();
 }
 
 // =====================================
@@ -376,30 +384,24 @@ function selectSlot(type, index) {
 // =====================================
 
 document.getElementById("vehicle").addEventListener("change", function() {
-
   if (!paymentDone) {
-
     selectedSlot = null;
     totalAmount = 0;
+    bookedVehicleNumber = "";
 
     document.getElementById("selectedSlot").value = "";
-
     document.getElementById("amount").innerText = "Total: ₹0";
-
     document.getElementById("paymentAmount").innerText = "Amount: ₹0";
 
     displaySlots();
-
   }
-
 });
 
 // =====================================
-// CALCULATE AMOUNT
+// CALCULATE BOOKING AMOUNT
 // =====================================
 
 window.calculateAmount = function() {
-
   if (!selectedSlot) {
     alert("Please select a parking slot!");
     return;
@@ -409,29 +411,24 @@ window.calculateAmount = function() {
     alert("Booking already completed!");
     return;
   }
-const plateInput = document.getElementById("vehicleNumber");
 
-if (!plateInput) {
-  alert("Vehicle number field is missing!");
-  return;
-}
+  const plateInput = document.getElementById("vehicleNumber");
 
-const plate = plateInput.value
-  .toUpperCase()
-  .replace(/\s+/g, "");
+  const plate = plateInput.value
+    .toUpperCase()
+    .replace(/\s+/g, "");
 
-if (!/^[A-Z0-9]{6,13}$/.test(plate)) {
-  alert("Please enter a valid vehicle number.");
-  plateInput.focus();
-  return;
-}
+  if (!/^[A-Z0-9]{6,13}$/.test(plate)) {
+    alert("Please enter a valid vehicle number.");
+    plateInput.focus();
+    return;
+  }
 
-bookedVehicleNumber = plate;
   const entry = document.getElementById("entryTime").value;
   const exit = document.getElementById("exitTime").value;
 
   if (!entry || !exit) {
-    alert("Select entry and exit date/time!");
+    alert("Select entry and planned exit date/time!");
     return;
   }
 
@@ -445,18 +442,15 @@ bookedVehicleNumber = plate;
     return;
   }
 
-  const hours = Math.ceil(
-    difference / (1000 * 60 * 60)
-  );
+  const hours = Math.ceil(difference / (1000 * 60 * 60));
 
   const type = selectedSlot.startsWith("car") ? "car" : "bike";
+  const rate = type === "bike" ? BIKE_RATE : CAR_RATE;
 
-  // Bike: ₹20 + ₹5 extra
-  // Car: ₹25 + ₹10 extra
-
-  const rate = type === "bike" ? 25 : 35;
-
+  bookedVehicleNumber = plate;
   totalAmount = hours * rate;
+
+  resetExtraPayment();
 
   document.getElementById("amount").innerText =
     "Total: ₹" + totalAmount;
@@ -465,18 +459,16 @@ bookedVehicleNumber = plate;
     "Amount: ₹" + totalAmount;
 
   document.getElementById("bookingMessage").innerText =
-    hours + " hour(s) × ₹" + rate +
-    " = ₹" + totalAmount;
-
+    hours + " hour(s) × ₹" + rate + " = ₹" + totalAmount;
 };
 
 // =====================================
-// PAYMENT DEMO
+// DEMO PAYMENT + SAVE BOOKING
 // =====================================
-window.payNow = async function() {
 
-  if (!selectedSlot || totalAmount <= 0) {
-    alert("Select a slot and calculate amount first!");
+window.payNow = async function() {
+  if (!selectedSlot || totalAmount <= 0 || !bookedVehicleNumber) {
+    alert("Select a slot, enter vehicle number and calculate amount first!");
     return;
   }
 
@@ -495,32 +487,27 @@ window.payNow = async function() {
   const currentPlate = document.getElementById("vehicleNumber")
     .value.toUpperCase().replace(/\s+/g, "");
 
-  if (!bookedVehicleNumber || currentPlate !== bookedVehicleNumber) {
-    alert("Please calculate the amount again with the correct vehicle number.");
+  if (currentPlate !== bookedVehicleNumber) {
+    alert("Vehicle number changed. Calculate amount again.");
     return;
   }
-
-  const confirmed = confirm(
-    "Confirm demo payment of ₹" + totalAmount + "?"
-  );
-
-  if (!confirmed) return;
 
   const type = selectedSlot.startsWith("car") ? "car" : "bike";
   const index = Number(selectedSlot.split("-")[1]);
 
-  if (type === "car" && cars[index]) {
+  if ((type === "car" && cars[index]) ||
+      (type === "bike" && bikes[index])) {
     alert("Slot already occupied!");
     return;
   }
 
-  if (type === "bike" && bikes[index]) {
-    alert("Slot already occupied!");
-    return;
-  }
+  const confirmed = confirm(
+    "DEMO PAYMENT: Confirm ₹" + totalAmount + "?"
+  );
+
+  if (!confirmed) return;
 
   try {
-
     document.getElementById("paymentStatus").innerText =
       "Saving booking...";
 
@@ -543,6 +530,8 @@ window.payNow = async function() {
       bookingData
     );
 
+    bookingId = bookingRef.id;
+
     if (type === "car") {
       cars[index] = true;
     } else {
@@ -552,18 +541,17 @@ window.payNow = async function() {
     paymentDone = true;
 
     document.getElementById("paymentStatus").innerText =
-      "Demo payment successful! Booking saved.";
+      "Demo payment successful! Booking saved in Firebase.";
 
     document.getElementById("bookingMessage").innerText =
       "Booking confirmed: " + selectedSlot.toUpperCase() +
       " | Vehicle: " + bookedVehicleNumber;
 
+    setGateStatus("CLOSED", "Booking confirmed. Request gate access when the vehicle arrives.");
+
     displaySlots();
 
-    console.log("Booking ID:", bookingRef.id);
-
   } catch (error) {
-
     console.error("Booking save error:", error);
 
     document.getElementById("paymentStatus").innerText =
@@ -573,40 +561,155 @@ window.payNow = async function() {
   }
 };
 
-  
+// =====================================
+// CALCULATE EXTRA TIME AMOUNT
+// =====================================
+
+window.calculateExtraAmount = function() {
+  if (!paymentDone) {
+    alert("Please complete your booking first!");
+    return;
+  }
+
+  const plannedExitValue = document.getElementById("exitTime").value;
+  const actualExitValue = document.getElementById("actualExitTime").value;
+
+  if (!plannedExitValue || !actualExitValue) {
+    alert("Enter the actual exit date and time!");
+    return;
+  }
+
+  const plannedExit = new Date(plannedExitValue);
+  const actualExit = new Date(actualExitValue);
+
+  if (actualExit <= plannedExit) {
+    extraAmountValue = 0;
+    extraPaymentDone = true;
+
+    document.getElementById("extraAmount").innerText =
+      "Extra Amount: ₹0";
+
+    document.getElementById("extraPaymentStatus").innerText =
+      "No extra time charge.";
+
+    return;
+  }
+
+  const extraHours = Math.ceil(
+    (actualExit - plannedExit) / (1000 * 60 * 60)
+  );
+
+  const type = selectedSlot.startsWith("car") ? "car" : "bike";
+  const rate = type === "bike" ? BIKE_RATE : CAR_RATE;
+
+  extraAmountValue = extraHours * rate;
+  extraPaymentDone = false;
+
+  document.getElementById("extraAmount").innerText =
+    "Extra Amount: ₹" + extraAmountValue;
+
+  document.getElementById("extraPaymentStatus").innerText =
+    extraHours + " extra hour(s) × ₹" + rate +
+    " = ₹" + extraAmountValue;
+
+  setGateStatus("CLOSED", "Extra payment is required before exit.");
+};
+
+// =====================================
+// DEMO EXTRA PAYMENT
+// =====================================
+
+window.payExtraAmount = function() {
+  if (!paymentDone) {
+    alert("No active booking found!");
+    return;
+  }
+
+  if (extraAmountValue <= 0) {
+    alert("No extra amount is due. Calculate extra amount first.");
+    return;
+  }
+
+  if (extraPaymentDone) {
+    alert("Extra payment already completed!");
+    return;
+  }
+
+  const confirmed = confirm(
+    "DEMO EXTRA PAYMENT: Pay ₹" + extraAmountValue + "?"
+  );
+
+  if (!confirmed) return;
+
+  extraPaymentDone = true;
+
+  document.getElementById("extraPaymentStatus").innerText =
+    "Demo extra payment successful!";
+
+  setGateStatus("CLOSED", "Extra payment recorded in this demo. Request gate access.");
+};
+
+// =====================================
+// GATE REQUEST - WEBSITE DEMO ONLY
+// =====================================
+
+window.requestGateOpen = function() {
+  if (!paymentDone) {
+    alert("Please complete booking and payment first!");
+    return;
+  }
+
+  const currentPlate = document.getElementById("vehicleNumber")
+    .value.toUpperCase().replace(/\s+/g, "");
+
+  if (currentPlate !== bookedVehicleNumber) {
+    alert("Vehicle number does not match the booking!");
+    setGateStatus("CLOSED", "Vehicle number mismatch. Access denied.");
+    return;
+  }
+
+  if (extraAmountValue > 0 && !extraPaymentDone) {
+    alert("Please pay the extra amount before exit!");
+    setGateStatus("CLOSED", "Extra payment pending.");
+    return;
+  }
+
+  setGateStatus(
+    "OPEN - DEMO",
+    "Demo access approved for vehicle " + bookedVehicleNumber +
+    ". No physical gate is connected."
+  );
+};
+
 // =====================================
 // CANCEL PAYMENT
 // =====================================
 
 window.cancelPayment = function() {
-
   if (paymentDone) {
     alert("Booking already confirmed. Use Emergency Exit.");
-    const currentPlate = document.getElementById("vehicleNumber")
-  .value.toUpperCase()
-  .replace(/\s+/g, "");
-
-if (!bookedVehicleNumber || currentPlate !== bookedVehicleNumber) {
-  alert("Please calculate the amount again with the correct vehicle number.");
-  return;
-}
     return;
   }
 
   totalAmount = 0;
   bookedVehicleNumber = "";
+  selectedSlot = null;
 
+  document.getElementById("vehicleNumber").value = "";
   document.getElementById("selectedSlot").value = "";
 
   document.getElementById("amount").innerText = "Total: ₹0";
-
   document.getElementById("paymentAmount").innerText = "Amount: ₹0";
 
   document.getElementById("paymentStatus").innerText =
     "Payment Cancelled.";
 
-  displaySlots();
+  document.getElementById("bookingMessage").innerText = "";
 
+  resetExtraPayment();
+  setGateStatus("CLOSED", "No active booking.");
+
+  displaySlots();
 };
 
 // =====================================
@@ -614,7 +717,6 @@ if (!bookedVehicleNumber || currentPlate !== bookedVehicleNumber) {
 // =====================================
 
 window.emergencyExit = function() {
-
   if (!selectedSlot || !paymentDone) {
     alert("No confirmed booking found!");
     return;
@@ -623,7 +725,6 @@ window.emergencyExit = function() {
   if (!confirm("Release this parking slot?")) return;
 
   const type = selectedSlot.startsWith("car") ? "car" : "bike";
-
   const index = Number(selectedSlot.split("-")[1]);
 
   if (type === "car") {
@@ -632,25 +733,31 @@ window.emergencyExit = function() {
     bikes[index] = false;
   }
 
-  bookedVehicleNumber = "";
+  selectedSlot = null;
   totalAmount = 0;
   paymentDone = false;
+  bookedVehicleNumber = "";
+  bookingId = null;
 
+  document.getElementById("vehicleNumber").value = "";
   document.getElementById("selectedSlot").value = "";
 
   document.getElementById("amount").innerText = "Total: ₹0";
-
   document.getElementById("paymentAmount").innerText = "Amount: ₹0";
-
   document.getElementById("paymentStatus").innerText = "";
 
+  document.getElementById("actualExitTime").value = "";
+
+  resetExtraPayment();
+
   document.getElementById("emergencyStatus").innerText =
-    "Parking slot released successfully!";
+    "Demo parking slot released.";
 
   document.getElementById("bookingMessage").innerText = "";
 
-  displaySlots();
+  setGateStatus("CLOSED", "No active booking.");
 
+  displaySlots();
 };
 
 // =====================================
@@ -658,49 +765,18 @@ window.emergencyExit = function() {
 // =====================================
 
 window.logoutUser = async function() {
-
   if (!confirm("Are you sure you want to logout?")) return;
 
   try {
-
     await signOut(auth);
 
     dashboardPage.classList.add("hidden");
     loginPage.classList.remove("hidden");
 
     loginMessage.innerText = "";
-
     loginForm.reset();
 
-    bookedVehicleNumber = "";
+    selectedSlot = null;
     totalAmount = 0;
     paymentDone = false;
-
-    document.getElementById("selectedSlot").value = "";
-
-    document.getElementById("amount").innerText = "Total: ₹0";
-
-    document.getElementById("paymentAmount").innerText = "Amount: ₹0";
-
-    document.getElementById("paymentStatus").innerText = "";
-
-    document.getElementById("emergencyStatus").innerText = "";
-
-    document.getElementById("bookingMessage").innerText = "";
-    document.getElementById("bookingMessage").innerText =
-  "Booking confirmed: " + selectedSlot.toUpperCase() +
-  " | Vehicle: " + bookedVehicleNumber;
-
-    displaySlots();
-
-  } catch (error) {
-    alert(error.message);
-  }
-
-};
-
-// =====================================
-// INITIAL SETUP
-// =====================================
-
-displaySlots();
+    bookedVehicleNumber = "";
