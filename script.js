@@ -780,3 +780,13 @@ window.logoutUser = async function() {
     totalAmount = 0;
     paymentDone = false;
     bookedVehicleNumber = "";
+    bookingId = null;
+
+    loginMessage.innerText = "";
+    loginForm.reset();
+
+  } catch (error) {
+    console.error("Logout error:", error);
+    alert("Logout failed: " + error.message);
+  }
+};
